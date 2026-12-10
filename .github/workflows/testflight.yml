@@ -128,6 +128,22 @@ jobs:
           if [ $status -ne 0 ]; then tail -n 80 export.log; fi
           exit $status
 
+      - name: İşlenmesini bekle ve TestFlight'ı hazırla
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          for i in $(seq 1 12); do
+            out=$(GITHUB_STEP_SUMMARY= python3 .github/scripts/asc_testflight.py || true)
+            row=$(echo "$out" | grep -E "^\| $BUILD_NUMBER \|" || true)
+            echo "[$i] ${row:-build $BUILD_NUMBER henüz görünmüyor}"
+            if echo "$row" | grep -qE "READY_FOR_BETA_TESTING|IN_BETA_TESTING"; then
+              python3 .github/scripts/asc_testflight.py
+              exit 0
+            fi
+            if echo "$row" | grep -qE "INVALID|FAILED"; then echo "::error::Apple build'i reddetti: $row"; exit 1; fi
+            sleep 150
+          done
+          echo "::warning::Build 30 dakikada hazır olmadı; 'TestFlight durumu ve kurulum' iş akışını sonra çalıştır."
+
       - name: Özet
         run: echo "Build $BUILD_NUMBER App Store Connect'e yüklendi. İşlenmesi 10-30 dakika sürer." >> "$GITHUB_STEP_SUMMARY"
 
