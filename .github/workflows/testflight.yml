@@ -1,0 +1,98 @@
+name: TestFlight'a yükle
+
+# GitHub'da Actions sekmesinden elle çalıştırılır.
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secret'ları kontrol et
+        run: |
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID TEAM_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::$name secret'ı eksik"; missing=1; fi
+          done
+          exit $missing
+
+      - name: API anahtarını yerleştir
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+
+      - name: Takım ve build numarasını ayarla
+        working-directory: RealQuest.swiftpm
+        run: |
+          BUILD_NUMBER=$(( ${{ github.run_number }} + 1 ))
+          sed -i '' "s/teamIdentifier: \"[^\"]*\"/teamIdentifier: \"$TEAM_ID\"/" Package.swift
+          sed -i '' "s/bundleVersion: \"[^\"]*\"/bundleVersion: \"$BUILD_NUMBER\"/" Package.swift
+          grep -E "teamIdentifier|bundleVersion|bundleIdentifier" Package.swift
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Arşivle
+        working-directory: RealQuest.swiftpm
+        run: |
+          set +e
+          xcodebuild archive \
+            -scheme RealQuest \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/RealQuest.xcarchive" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            > archive.log 2>&1
+          status=$?
+          grep -E "error:|BUILD|ARCHIVE" archive.log | sort -u
+          if [ $status -ne 0 ]; then tail -n 80 archive.log; fi
+          exit $status
+
+      - name: TestFlight'a yükle
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          set +e
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/RealQuest.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > export.log 2>&1
+          status=$?
+          grep -E "error|Upload|EXPORT" export.log | sort -u
+          if [ $status -ne 0 ]; then tail -n 80 export.log; fi
+          exit $status
+
+      - name: Özet
+        run: echo "Build $BUILD_NUMBER App Store Connect'e yüklendi. İşlenmesi 10-30 dakika sürer." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Anahtarı sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
