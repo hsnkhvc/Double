@@ -27,7 +27,38 @@ jobs:
       - name: API anahtarını yerleştir
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          # iPad'den kopyalarken bozulan satır sonlarını/boşlukları düzeltir.
+          # Anahtarın içeriği asla log'a yazılmaz, yalnızca uzunlukları.
+          python3 - "$RUNNER_TEMP/keys/AuthKey.p8" <<'PY'
+          import base64, os, re, sys, textwrap
+
+          def body_of(text):
+              text = text.replace("\\n", "\n")
+              text = re.sub(r"-*\s*(BEGIN|END)\s+(EC\s+)?PRIVATE\s+KEY\s*-*", " ", text, flags=re.I)
+              return re.sub(r"[^A-Za-z0-9+/=]", "", text)
+
+          raw = os.environ.get("ASC_KEY_P8", "")
+          body = body_of(raw)
+          try:
+              der = base64.b64decode(body + "=" * (-len(body) % 4))
+          except Exception:
+              der = b""
+          # Dosyanın tamamı base64'lenip yapıştırılmışsa bir kez daha çöz.
+          if der[:1] != b"\x30":
+              try:
+                  inner = der.decode("utf-8")
+                  body = body_of(inner)
+                  der = base64.b64decode(body + "=" * (-len(body) % 4))
+              except Exception:
+                  pass
+          print(f"Secret uzunluğu: {len(raw)} karakter, anahtar gövdesi: {len(body)} karakter, çözülmüş: {len(der)} bayt")
+          if der[:1] != b"\x30" or not (100 <= len(der) <= 300):
+              print("::error::ASC_KEY_P8 geçerli bir .p8 anahtarı değil. Dosyanın tamamını (BEGIN/END satırları dahil) yeniden yapıştır ya da yeni bir API anahtarı oluştur.")
+              sys.exit(1)
+          b64 = base64.b64encode(der).decode()
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(b64, 64)) + "\n-----END PRIVATE KEY-----\n"
+          open(sys.argv[1], "w").write(pem)
+          PY
           echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
 
       - name: Takım ve build numarasını ayarla
