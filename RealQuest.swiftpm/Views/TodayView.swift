@@ -37,6 +37,7 @@ struct TodayView: View {
                     }
                 }
                 .padding()
+                .readableWidth()
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Bugün")

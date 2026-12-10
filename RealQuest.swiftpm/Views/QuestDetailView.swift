@@ -32,6 +32,7 @@ struct QuestDetailView: View {
                 }
             }
             .padding()
+            .readableWidth()
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(quest.category.title)

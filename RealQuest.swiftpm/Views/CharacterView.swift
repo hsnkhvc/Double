@@ -16,6 +16,7 @@ struct CharacterView: View {
                     journalCard
                 }
                 .padding()
+                .readableWidth()
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Karakter")

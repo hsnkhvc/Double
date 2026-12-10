@@ -33,6 +33,7 @@ struct SeasonsView: View {
                                    text: "İstanbul, İzmir, Ankara ve daha fazlası için yerel rehberlerle hazırlanmış görev rotaları.")
                 }
                 .padding()
+                .readableWidth()
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Maceralar")
@@ -124,6 +125,7 @@ struct SeasonDetailView: View {
                 }
             }
             .padding()
+            .readableWidth()
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(season.title)
@@ -219,6 +221,7 @@ struct PaywallView: View {
                         .multilineTextAlignment(.center)
                 }
                 .padding(24)
+                .readableWidth(560)
             }
             .background(Color(.systemGroupedBackground))
             .toolbar {

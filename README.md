@@ -26,25 +26,24 @@ atlar, özellikleri gelişir ve hikâyenin yeni bölümleri açılır.
 
 ## Çalıştırma
 
-Gereksinimler: **Xcode 16+**, iOS **17.0+**.
+Proje bir **Swift Playgrounds uygulama paketi** (`RealQuest.swiftpm`), iOS **17.0+**.
 
-1. `RealQuest/RealQuest.xcodeproj` dosyasını Xcode ile aç.
-2. *Signing & Capabilities* altında kendi Team'ini seç
-   (gerekirse `com.example.realquest` paket kimliğini değiştir).
-3. Bir iPhone simülatörü ya da cihaz seçip **Run** (⌘R).
+- **iPad:** Swift Playgrounds uygulamasında `RealQuest.swiftpm` klasörünü aç ve ▶︎ ile çalıştır.
+- **Mac:** `RealQuest.swiftpm` klasörünü Xcode 16+ veya Swift Playgrounds ile aç.
 
-Proje Xcode 16'nın klasör senkronizasyonunu kullanır: `RealQuest/RealQuest/`
-altına eklediğin her dosya otomatik olarak projeye dahil olur.
+Paket kimliği, sürüm, izinler ve ikon `RealQuest.swiftpm/Package.swift` içinde
+tanımlı. Bunları Playgrounds'taki *Uygulama Ayarları* ekranından da değiştirebilirsin.
 
 ## Yapı
 
 ```
-RealQuest/RealQuest/
-├── App/          Uygulama girişi, tema
-├── Models/       Görev, sezon, seviye/unvan/hikâye modelleri, görev kataloğu
-├── Store/        GameStore (@Observable, JSON ile kalıcı durum)
-├── Services/     Bildirimler, konum
-└── Views/        Bugün, Maceralar, Karakter, Harita, Ayarlar, Onboarding
+RealQuest.swiftpm/
+├── Package.swift  Uygulama ayarları (kimlik, sürüm, izinler)
+├── App/           Uygulama girişi, tema
+├── Models/        Görev, sezon, seviye/unvan/hikâye modelleri, görev kataloğu
+├── Store/         GameStore (@Observable, JSON ile kalıcı durum)
+├── Services/      Bildirimler, konum
+└── Views/         Bugün, Maceralar, Karakter, Harita, Ayarlar, Onboarding
 ```
 
 Veriler cihazda `Documents/realquest-state.json` dosyasında tutulur.
