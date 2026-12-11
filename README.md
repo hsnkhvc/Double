@@ -6,7 +6,7 @@ atlar, özellikleri gelişir ve hikâyenin yeni bölümleri açılır.
 
 ## Özellikler
 
-- **Günlük görevler:** Her gün farklı kategorilerden 3 görev (Keşif, Sosyal,
+- **Günlük görevler:** 110 görevlik havuzdan her gün farklı kategorilerden 3 görev (Keşif, Sosyal,
   Dijital Detoks, Farkındalık, Gelişim). Son 7 günde yapılanlar tekrar gelmez.
   Beğenmediğin görevi günde 2 kez değiştirebilirsin.
 - **Telefonsuz zamanlayıcı:** "Bir saat sosyal medya kullanma" gibi görevlerde
@@ -14,8 +14,10 @@ atlar, özellikleri gelişir ve hikâyenin yeni bölümleri açılır.
   Görev ancak süre bitince tamamlanabilir.
 - **Karakter ve hikâye:** XP, seviye, unvanlar (Çaylak Gezgin → Bilge Gezgin),
   5 özellik (Merak, Bağ, Odak, Huzur, Güç) ve seviyeyle açılan 7 hikâye bölümü.
-- **Seri:** Kesintisiz görev yapılan gün sayısı.
-- **Anı defteri:** Her göreve not ekleyebilirsin.
+- **Seri:** Kesintisiz görev yapılan gün sayısı. Haftada bir dinlenme günü
+  seriyi bozmaz; art arda iki gün ya da aynı hafta ikinci kez atlanırsa seri sıfırlanır.
+- **Anı defteri:** Her göreve not ve fotoğraf (kamera ya da galeri) ekleyebilirsin.
+- **Paylaşım kartı:** Tamamlanan görev, fotoğrafınla birlikte 1080×1350 görsel kart olarak paylaşılır.
 - **Keşif haritası:** Konumlu görevler tamamlandığında haritana iz bırakır.
 - **Temalı maceralar (sezonlar):** Ücretsiz "İlk Adımlar" + Premium
   "Şehrin Sırları", "Dijital Oruç Haftası", "Cesaret Sezonu". Sezonu bitirince unvan kazanılır.
@@ -46,7 +48,8 @@ RealQuest.swiftpm/
 └── Views/         Bugün, Maceralar, Karakter, Harita, Ayarlar, Onboarding
 ```
 
-Veriler cihazda `Documents/realquest-state.json` dosyasında tutulur.
+Veriler cihazda `Documents/realquest-state.json` dosyasında, anı fotoğrafları
+`Documents/photos/` klasöründe tutulur.
 
 ## Sonraki adımlar
 

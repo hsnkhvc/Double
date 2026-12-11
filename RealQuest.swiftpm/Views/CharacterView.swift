@@ -237,6 +237,14 @@ struct JournalRow: View {
                 }
             }
             Spacer(minLength: 0)
+            if let fileName = record.photoFileName, let image = PhotoStore.image(named: fileName) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityLabel("Görev fotoğrafı")
+            }
             if record.coordinate != nil {
                 Image(systemName: "mappin.circle.fill")
                     .foregroundStyle(Theme.teal)

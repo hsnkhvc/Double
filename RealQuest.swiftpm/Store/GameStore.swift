@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import UIKit
 import Observation
 
 @MainActor
@@ -146,17 +147,19 @@ final class GameStore {
     }
 
     @discardableResult
-    func complete(_ quest: Quest, note: String?, coordinate: CLLocationCoordinate2D?) -> Celebration? {
+    func complete(_ quest: Quest, note: String?, coordinate: CLLocationCoordinate2D?, photo: UIImage? = nil) -> Celebration? {
         guard !isDone(quest) else { return nil }
         let levelBefore = level
         let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let photoFileName = photo.flatMap(PhotoStore.save)
         let record = CompletedQuest(
             questID: quest.id,
             date: .now,
             note: (trimmed?.isEmpty ?? true) ? nil : trimmed,
             latitude: coordinate?.latitude,
             longitude: coordinate?.longitude,
-            xp: quest.xp
+            xp: quest.xp,
+            photoFileName: photoFileName
         )
         let clearsTimer = state.activeTimer?.questID == quest.id
         update {
@@ -169,7 +172,8 @@ final class GameStore {
             quest: quest,
             xp: quest.xp,
             newLevel: levelAfter > levelBefore ? levelAfter : nil,
-            streak: streak
+            streak: streak,
+            photoFileName: photoFileName
         )
     }
 
@@ -189,24 +193,53 @@ final class GameStore {
         return (current, needed, Double(current) / Double(needed))
     }
 
-    /// Bugün ya da dün biten, kesintisiz görev yapılan gün sayısı.
-    var streak: Int {
+    /// Kesintisiz görev yapılan gün sayısı. Haftada bir dinlenme günü seriyi bozmaz.
+    var streak: Int { streakInfo.count }
+
+    var streakInfo: StreakInfo {
         let calendar = Calendar.current
         let days = Set(state.completed.map { calendar.startOfDay(for: $0.date) })
-        var day = calendar.startOfDay(for: .now)
-        if !days.contains(day) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day), days.contains(yesterday) else {
-                return 0
-            }
-            day = yesterday
-        }
+        return Self.streakInfo(completionDays: days, now: .now, calendar: calendar)
+    }
+
+    /// Güncel seri içinde bu haftanın dinlenme günü kullanıldı mı?
+    var restDayUsedThisWeek: Bool {
+        guard let week = Calendar.current.dateInterval(of: .weekOfYear, for: .now) else { return false }
+        return streakInfo.restDays.contains { week.contains($0) }
+    }
+
+    struct StreakInfo {
+        /// Görev yapılan gün sayısı (dinlenme günleri sayılmaz).
         var count = 0
-        while days.contains(day) {
-            count += 1
+        /// Seriyi koruyan, görev yapılmamış günler.
+        var restDays: Set<Date> = []
+    }
+
+    /// Seriyi bugünden geriye doğru sayar.
+    /// - Bugün henüz bitmediği için bugün görev yapılmamış olması seriyi bozmaz.
+    /// - Görev yapılmamış tek bir gün, o haftanın dinlenme günü sayılır (haftada en fazla bir).
+    /// - Art arda iki gün atlanırsa ya da aynı hafta ikinci kez atlanırsa seri biter.
+    static func streakInfo(completionDays days: Set<Date>, now: Date, calendar: Calendar) -> StreakInfo {
+        let today = calendar.startOfDay(for: now)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return StreakInfo() }
+        var info = StreakInfo()
+        var restWeeks: Set<Date> = []
+        var day = days.contains(today) ? today : yesterday
+        while true {
+            if days.contains(day) {
+                info.count += 1
+            } else {
+                guard let previous = calendar.date(byAdding: .day, value: -1, to: day),
+                      days.contains(previous),
+                      let week = calendar.dateInterval(of: .weekOfYear, for: day)?.start,
+                      !restWeeks.contains(week) else { break }
+                restWeeks.insert(week)
+                info.restDays.insert(day)
+            }
             guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
             day = previous
         }
-        return count
+        return info
     }
 
     func completionCount(in category: QuestCategory) -> Int {
@@ -296,6 +329,7 @@ final class GameStore {
     func resetAll() {
         NotificationManager.cancelDailyReminder()
         NotificationManager.cancelTimerNotification()
+        PhotoStore.deleteAll()
         update { $0 = GameState() }
         refreshDailyIfNeeded()
     }

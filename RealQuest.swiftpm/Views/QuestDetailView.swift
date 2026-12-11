@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreLocation
+import PhotosUI
 
 struct QuestDetailView: View {
     let quest: Quest
@@ -12,6 +13,9 @@ struct QuestDetailView: View {
     @State private var saveLocation = true
     @State private var isCompleting = false
     @State private var celebration: Celebration?
+    @State private var photo: UIImage?
+    @State private var photoItem: PhotosPickerItem?
+    @State private var showCamera = false
 
     private var isDone: Bool { store.isDone(quest) }
 
@@ -39,7 +43,20 @@ struct QuestDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         .sheet(item: $celebration, onDismiss: { dismiss() }) { item in
-            CelebrationView(celebration: item)
+            CelebrationView(celebration: item, playerName: store.displayName)
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker { image in photo = image }
+                .ignoresSafeArea()
+        }
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let image = UIImage(data: data) {
+                    photo = image
+                }
+            }
         }
     }
 
@@ -94,6 +111,7 @@ struct QuestDetailView: View {
                 .lineLimit(3...6)
                 .padding(12)
                 .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            photoSection
             if quest.tracksLocation {
                 Toggle(isOn: $saveLocation) {
                     Label("Konumu haritama ekle", systemImage: "mappin.and.ellipse")
@@ -102,6 +120,43 @@ struct QuestDetailView: View {
             }
         }
         .card()
+    }
+
+    @ViewBuilder
+    private var photoSection: some View {
+        if let photo {
+            PhotoThumbnail(image: photo, height: 200)
+                .overlay(alignment: .topTrailing) {
+                    Button {
+                        self.photo = nil
+                        photoItem = nil
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, .black.opacity(0.55))
+                    }
+                    .padding(8)
+                    .accessibilityLabel("Fotoğrafı kaldır")
+                }
+        } else {
+            HStack(spacing: 10) {
+                if CameraPicker.isAvailable {
+                    Button { showCamera = true } label: {
+                        Label("Fotoğraf çek", systemImage: "camera.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                PhotosPicker(selection: $photoItem, matching: .images) {
+                    Label("Galeriden seç", systemImage: "photo.on.rectangle")
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .font(.subheadline.weight(.medium))
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
+            .tint(quest.category.color)
+        }
     }
 
     private var actionSection: some View {
@@ -154,6 +209,9 @@ struct QuestDetailView: View {
             Text(quest.seasonID == nil ? "Bu görevi bugün tamamladın!" : "Bu görevi tamamladın!")
                 .font(.headline)
             if let record = store.latestRecord(for: quest) {
+                if let fileName = record.photoFileName, let image = PhotoStore.image(named: fileName) {
+                    PhotoThumbnail(image: image, height: 220)
+                }
                 Text(record.date.formatted(date: .abbreviated, time: .shortened))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -184,7 +242,7 @@ struct QuestDetailView: View {
             if quest.tracksLocation && saveLocation {
                 coordinate = await location.currentCoordinate()
             }
-            let result = store.complete(quest, note: note, coordinate: coordinate)
+            let result = store.complete(quest, note: note, coordinate: coordinate, photo: photo)
             isCompleting = false
             celebration = result
         }
@@ -275,8 +333,14 @@ struct TimerSection: View {
 
 struct CelebrationView: View {
     let celebration: Celebration
+    let playerName: String
     @Environment(\.dismiss) private var dismiss
     @State private var appeared = false
+    @State private var shareImage: Image?
+
+    private var shareText: String {
+        "Bugün \"\(celebration.quest.title)\" görevini gerçek hayatta tamamladım! 🌟 #GerçekHayatGörevleri"
+    }
 
     private var leveledUp: Bool { celebration.newLevel != nil }
 
@@ -308,9 +372,20 @@ struct CelebrationView: View {
             }
 
             HStack(spacing: 12) {
-                ShareLink(item: "Bugün \"\(celebration.quest.title)\" görevini gerçek hayatta tamamladım! 🌟 #GerçekHayatGörevleri") {
-                    Label("Paylaş", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity)
+                Group {
+                    if let shareImage {
+                        ShareLink(item: shareImage,
+                                  message: Text(shareText),
+                                  preview: SharePreview(celebration.quest.title, image: shareImage)) {
+                            Label("Paylaş", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                    } else {
+                        ShareLink(item: shareText) {
+                            Label("Paylaş", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
                 }
                 .buttonStyle(.bordered)
 
@@ -330,6 +405,17 @@ struct CelebrationView: View {
         .sensoryFeedback(.success, trigger: appeared)
         .onAppear {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { appeared = true }
+        }
+        .task { renderShareCard() }
+    }
+
+    /// Paylaşım kartını görsele çevirir (1080×1350 piksel).
+    private func renderShareCard() {
+        let photo = celebration.photoFileName.flatMap(PhotoStore.image(named:))
+        let renderer = ImageRenderer(content: ShareCardView(celebration: celebration, playerName: playerName, photo: photo))
+        renderer.scale = 3
+        if let uiImage = renderer.uiImage {
+            shareImage = Image(uiImage: uiImage)
         }
     }
 }

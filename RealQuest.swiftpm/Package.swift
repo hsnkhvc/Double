@@ -29,7 +29,8 @@ let package = Package(
                 .portraitUpsideDown(.when(deviceFamilies: [.pad]))
             ],
             capabilities: [
-                .locationWhenInUse(purposeString: "Tamamladığın keşif görevlerini haritana eklemek için konumunu kullanırız.")
+                .locationWhenInUse(purposeString: "Tamamladığın keşif görevlerini haritana eklemek için konumunu kullanırız."),
+                .camera(purposeString: "Tamamladığın görevin fotoğrafını anı defterine eklemek için kamerayı kullanırız.")
             ],
             appCategory: .lifestyle
         )
