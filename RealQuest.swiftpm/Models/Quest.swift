@@ -70,6 +70,8 @@ struct CompletedQuest: Codable, Identifiable, Hashable {
     var latitude: Double?
     var longitude: Double?
     let xp: Int
+    /// Anı defterine eklenen fotoğrafın dosya adı (bkz. PhotoStore).
+    var photoFileName: String? = nil
 
     var coordinate: CLLocationCoordinate2D? {
         guard let latitude, let longitude else { return nil }
@@ -103,4 +105,5 @@ struct Celebration: Identifiable {
     let xp: Int
     let newLevel: Int?
     let streak: Int
+    var photoFileName: String? = nil
 }

@@ -87,6 +87,17 @@ struct PlayerHeaderCard: View {
                 Label("\(store.streak) gün seri", systemImage: "flame.fill")
             }
             .font(.footnote.weight(.semibold))
+
+            if store.streak > 0 {
+                Label(
+                    store.restDayUsedThisWeek
+                        ? "Bu haftaki dinlenme günün kullanıldı. Bu hafta bir gün daha atlarsan serin sıfırlanır."
+                        : "Haftada bir gün ara verebilirsin, serin bozulmaz.",
+                    systemImage: store.restDayUsedThisWeek ? "bed.double.fill" : "shield.lefthalf.filled"
+                )
+                .font(.caption)
+                .foregroundStyle(Color.white.opacity(0.85))
+            }
         }
         .foregroundStyle(.white)
         .padding(20)

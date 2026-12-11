@@ -95,6 +95,25 @@ struct QuestCard: View {
     }
 }
 
+/// Fotoğrafı verilen yükseklikte, kırpılmış ve köşeleri yuvarlatılmış gösterir.
+struct PhotoThumbnail: View {
+    let image: UIImage
+    var height: CGFloat = 200
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accessibilityLabel("Görev fotoğrafı")
+    }
+}
+
 struct SectionHeader: View {
     let title: String
     var trailing: String? = nil
